@@ -1,0 +1,189 @@
+// LifeLink data model.
+// SQLite has no native enums, so "enum-like" columns are strings whose allowed
+// values are enforced by the API (see src/lib/constants.js and src/validators).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // The connection URL lives in prisma.config.ts (Prisma 7) and is read from DATABASE_URL.
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("DONOR") // DONOR | RECIPIENT | ADMIN
+  phone        String?
+  status       String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLoginAt  DateTime?
+
+  donorProfile      DonorProfile?
+  requests          BloodRequest[]
+  notifications     Notification[]
+  complaints        Complaint[]     @relation("ComplaintReporter")
+  complaintsAgainst Complaint[]     @relation("ComplaintTarget")
+  activities        ActivityLog[]
+
+  @@index([role, status])
+}
+
+model DonorProfile {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  bloodGroup         String // A+ A- B+ B- AB+ AB- O+ O-
+  dateOfBirth        DateTime
+  weightKg           Int
+  city               String
+  state              String?
+  area               String? // public, approximate neighbourhood (never a street address)
+  latitude           Float? // coarsened to ~1 km before storage
+  longitude          Float?
+  travelRadiusKm     Int       @default(25)
+  isAvailable        Boolean   @default(true)
+  lastDonationDate   DateTime?
+  verificationStatus String    @default("PENDING") // PENDING | VERIFIED | REJECTED
+  verificationNote   String?
+  verifiedAt         DateTime?
+  verifiedById       String? // audit field: admin user id
+  bio                String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matches   RequestMatch[]
+  donations Donation[]
+
+  @@index([bloodGroup, city])
+  @@index([verificationStatus])
+}
+
+model BloodRequest {
+  id              String    @id @default(cuid())
+  code            String    @unique // short human-friendly tracking code, e.g. LL-7K2M9Q
+  requesterId     String
+  patientName     String
+  bloodGroup      String
+  units           Int       @default(1)
+  urgency         String    @default("NORMAL") // NORMAL | URGENT | CRITICAL
+  hospitalName    String
+  hospitalAddress String?
+  city            String
+  latitude        Float?
+  longitude       Float?
+  contactName     String
+  contactPhone    String
+  neededBy        DateTime?
+  notes           String?
+  status          String    @default("OPEN") // OPEN | IN_PROGRESS | FULFILLED | CANCELLED | EXPIRED
+  flagged         Boolean   @default(false)
+  adminNote       String?
+  fulfilledAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  requester  User           @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  matches    RequestMatch[]
+  donations  Donation[]
+  complaints Complaint[]
+
+  @@index([status, urgency])
+  @@index([bloodGroup, city])
+  @@index([requesterId])
+}
+
+model RequestMatch {
+  id           String    @id @default(cuid())
+  requestId    String
+  donorId      String // DonorProfile id
+  status       String    @default("PENDING") // PENDING | ACCEPTED | DECLINED | COMPLETED | CANCELLED
+  source       String    @default("AUTO") // AUTO (system match) | DIRECT (recipient asked) | SELF (donor volunteered)
+  shareContact Boolean   @default(false) // donor consent to reveal their phone number to the recipient
+  respondedAt  DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  request BloodRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  donor   DonorProfile @relation(fields: [donorId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, donorId])
+  @@index([donorId, status])
+}
+
+model Donation {
+  id         String   @id @default(cuid())
+  donorId    String
+  requestId  String?
+  donatedAt  DateTime
+  units      Int      @default(1)
+  bloodGroup String
+  location   String?
+  notes      String?
+  source     String   @default("MANUAL") // REQUEST | MANUAL
+  confirmed  Boolean  @default(false) // true when confirmed by the recipient
+  createdAt  DateTime @default(now())
+
+  donor   DonorProfile  @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  request BloodRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([donorId, donatedAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String // REQUEST_MATCH | REQUEST_UPDATE | DONOR_RESPONSE | VERIFICATION | COMPLAINT | SYSTEM
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model Complaint {
+  id            String    @id @default(cuid())
+  reporterId    String
+  targetUserId  String?
+  requestId     String?
+  category      String    @default("OTHER") // MISUSE | HARASSMENT | FAKE_REQUEST | FAKE_PROFILE | PRIVACY | OTHER
+  subject       String
+  description   String
+  status        String    @default("OPEN") // OPEN | IN_REVIEW | RESOLVED | DISMISSED
+  adminResponse String?
+  resolvedById  String?
+  resolvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  reporter   User          @relation("ComplaintReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetUser User?         @relation("ComplaintTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  request    BloodRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  detail    String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([createdAt])
+}

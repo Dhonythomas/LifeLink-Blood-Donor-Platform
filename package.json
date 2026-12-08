@@ -1,0 +1,24 @@
+{
+  "name": "lifelink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LifeLink \u2013 Smart Blood Donor Connection Platform",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "setup": "npm run install:all && npm run setup --prefix server",
+    "dev": "concurrently -n api,web -c red,blue \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm run build && npm run start --prefix server",
+    "db:seed": "npm run db:seed --prefix server",
+    "db:reset": "npm run db:reset --prefix server",
+    "test:api": "npm run test:api --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
