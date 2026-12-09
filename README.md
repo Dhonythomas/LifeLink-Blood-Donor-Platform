@@ -74,16 +74,14 @@ dashboards, and a privacy-first design.
 
 **No XAMPP, PHP or MySQL is needed.** The database is a file at `server/prisma/dev.db`.
 
-### The 3D blood drop
+### The 3D animation
 
-A glossy 3D drop (Three.js through `@react-three/fiber`) appears in two places only: the home page hero, where it shows the blood group you pick, and the side panel on the sign-in and register pages. Dashboards stay flat on purpose, because they are for speed.
+Built with Three.js through `@react-three/fiber`, on desktop-width screens only. Dashboards stay flat on purpose, because they are for speed.
 
-- It has the same outline as the logo and needs no downloads (the lighting is generated in code).
-- It loads on demand, is about 245 KB gzipped, and never loads on phones or small screens.
-- It pauses when off screen, stays still if the visitor prefers reduced motion, and falls back to a flat SVG drop when WebGL is unavailable or data saver is on.
-- Code: `client/src/components/drop3d/`. To remove it, delete that folder and the two `<Drop3D>` uses in `Home.jsx` and `AuthShell.jsx`.
-
----
+- **Home hero:** a glossy drop falls in from behind the header, lands on the card with a squash and a ripple, and the card bumps in response. The headline lines rise in one after another. The drop then wears the blood group you pick and turns towards your cursor. The sign-in and register side panel has a larger drop with the logo's pulse line.
+- **Scroll story (below the hero):** a pinned 3D scene that plays as you scroll: a family needs A+ blood, nearby verified donors are alerted by a wave, one donor says yes and arcs across, and the request turns into a tick. Scrolling back rewinds it.
+- **Performance and safety:** the 3D code is about 245 KB gzipped, loads on demand, and is never downloaded on phones or small screens. Rendering pauses when a scene is off screen. With "reduce motion" on, the drop holds still and the scroll story is skipped, and the written "How it works" section carries the same message. Without WebGL, or with data saver on, a flat SVG drop is shown instead.
+- **Code:** `client/src/components/drop3d/` (`DropScene.jsx` for the drop, `StoryScene.jsx` and `ScrollStory.jsx` for the scroll story, `shared.jsx` for the shared shape, lighting and helpers). To remove it all, delete that folder and the `Drop3D` and `ScrollStory` uses in `Home.jsx` and `AuthShell.jsx`.
 
 ## Moving it to your PC
 

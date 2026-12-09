@@ -27,10 +27,15 @@
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-pop-in: pop-in 160ms ease-out;
   --animate-pulse-line: pulse-line 2.8s ease-in-out infinite;
+  --animate-rise: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both var(--d, 0ms);
+  --animate-bump: bump 650ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes bump { 0% { transform: none; } 18% { transform: translateY(6px); } 42% { transform: translateY(-2px); } 70% { transform: translateY(1px); } 100% { transform: none; } }
+@keyframes line-rise { from { transform: translateY(108%); } to { transform: none; } }
 @keyframes pulse-line { 0%, 100% { stroke-dashoffset: 0; opacity: 1; } 50% { opacity: .55; } }
 
 @layer base {
@@ -55,6 +60,10 @@
   .input[aria-invalid="true"] { @apply border-brand-600 ring-4 ring-brand-600/10; }
   .scroll-thin { scrollbar-width: thin; scrollbar-color: #d6d3d1 transparent; }
 }
+
+/* Headline lines slide up from behind a mask, one after another. */
+.line-mask { display: block; overflow: hidden; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.line-mask > span { display: block; animation: line-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

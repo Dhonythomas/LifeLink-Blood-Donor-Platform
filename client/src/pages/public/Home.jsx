@@ -4,6 +4,7 @@ import { ArrowRight, Bell, CircleCheck, EyeOff, HandHeart, MapPin, Menu, Phone, 
 import { BloodDrop, groupLabel } from '../../components/blood.jsx';
 import { Logo } from '../../components/Logo.jsx';
 import { Drop3D } from '../../components/drop3d/Drop3D.jsx';
+import { ScrollStory } from '../../components/drop3d/ScrollStory.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Feedback.jsx';
 import { BloodGroupPicker, CityInput, Input } from '../../components/ui/Form.jsx';
@@ -22,6 +23,7 @@ export default function Home() {
       <main id="main">
         <Hero />
         <Stats />
+        <ScrollStory />
         <HowItWorks />
         <DonorSection />
         <EmergencySection />
@@ -80,6 +82,7 @@ function Hero() {
   const meta = useMeta();
   const { user } = useAuth();
   const [group, setGroup] = useState('A+');
+  const [bump, setBump] = useState(false);
   const donors = meta.receivesFrom[group] || [];
   const requestTo = user?.role === 'RECIPIENT' ? `/recipient/requests/new?bloodGroup=${encodeURIComponent(group)}` : `/register?role=recipient&next=${encodeURIComponent(`/recipient/requests/new?bloodGroup=${group}`)}`;
 
@@ -88,12 +91,14 @@ function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20">
         <div>
           <h1 className="font-display text-[40px] font-semibold leading-[1.05] text-stone-900 sm:text-6xl">
-            When someone needs blood, reach the donors nearby.
+            {['When someone', 'needs blood, reach', 'the donors nearby.'].map((line, i) => (
+              <span key={line} className="line-mask"><span style={{ '--d': `${200 + i * 130}ms` }}>{line}</span></span>
+            ))}
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-stone-600">
+          <p className="mt-5 max-w-xl animate-rise text-lg leading-relaxed text-stone-600" style={{ '--d': '750ms' }}>
             LifeLink alerts verified donors with a compatible blood group in your city, so families spend less time searching and more time with the patient. Free to use, private by design.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex animate-rise flex-wrap gap-3" style={{ '--d': '900ms' }}>
             <Button as={Link} to={user?.role === 'RECIPIENT' ? '/recipient/requests/new' : '/register?role=recipient'} size="lg" icon={Siren}>Request blood</Button>
             <Button as={Link} to={user?.role === 'DONOR' ? '/donor' : '/register?role=donor'} size="lg" variant="secondary" icon={HandHeart}>Become a donor</Button>
           </div>
@@ -107,11 +112,13 @@ function Hero() {
         <div className="relative">
          {/* Decorative 3D drop that wears the selected blood group. Desktop only: phones keep the page light. */}
          <Drop3D
+           intro
            label={groupLabel(group)}
-           className="pointer-events-none absolute -right-3 -top-[62px] z-10 hidden h-40 w-32 lg:block"
-           fallback={<BloodDrop group={group} size={76} />}
+           onImpact={() => { setBump(true); setTimeout(() => setBump(false), 700); }}
+           className="pointer-events-none absolute -right-10 -top-[222px] z-10 hidden h-[312px] w-[170px] lg:block"
+           fallback={<BloodDrop group={group} size={76} className="mt-44" />}
          />
-         <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-xl shadow-stone-900/5 sm:p-7">
+         <div className={cn('rounded-3xl border border-stone-200 bg-white p-5 shadow-xl shadow-stone-900/5 sm:p-7', bump && 'animate-bump')}>
           <h2 className="font-display text-xl font-semibold text-stone-900 lg:pr-28">Who can give blood to your patient?</h2>
           <p className="mt-1 text-sm text-stone-500">Pick the patient’s blood group.</p>
           <BloodGroupPicker label="Patient’s blood group" className="mt-5 [&>legend]:sr-only" value={group} onChange={setGroup} />
